@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>カラーボールパズル</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:sans-serif;
+  background:linear-gradient(160deg,#a8edea,#fed6e3);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  overflow:hidden;
+}
+h1{margin:18px 0 8px;font-size:24px;color:#333}
+#score{font-size:18px;font-weight:bold;margin-bottom:10px}
+#game{
+  width:92vw;
+  max-width:420px;
+  height:70vh;
+  background:#fff;
+  border:5px solid #333;
+  border-radius:24px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:0 10px 25px rgba(0,0,0,.2);
+}
+.ball{
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  position:absolute;
+  box-shadow:inset -6px -6px 0 rgba(0,0,0,.15);
+}
+.red{background:#ff5c5c}
+.blue{background:#4da3ff}
+.yellow{background:#ffd93d}
+.green{background:#5ee27a}
+#goal{
+  position:absolute;
+  right:15px;
+  bottom:15px;
+  width:80px;
+  height:80px;
+  border:4px dashed #333;
+  border-radius:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+  background:#fff9;
+}
+button{
+  margin-top:12px;
+  padding:12px 18px;
+  border:none;
+  border-radius:999px;
+  background:#333;
+  color:white;
+  font-weight:bold;
+  font-size:16px;
+}
+</style>
+</head>
+<body>
+
+<h1>カラーボールパズル</h1>
+<div id="score">ゴールした数：0</div>
+<div id="game">
+  <div id="goal">GOAL</div>
+</div>
+<button onclick="startGyro()">ジャイロ開始</button>
+
+<script>
+const game=document.getElementById("game");
+const scoreEl=document.getElementById("score");
+const goal=document.getElementById("goal");
+
+let balls=[];
+let score=0;
+let gx=0, gy=0;
+
+function createBalls(){
+  const colors=["red","blue","yellow","green"];
+  for(let i=0;i<10;i++){
+    const b=document.createElement("div");
+    b.className="ball "+colors[i%4];
+    b.x=30+Math.random()*220;
+    b.y=30+Math.random()*300;
+    b.vx=0;
+    b.vy=0;
+    b.style.left=b.x+"px";
+    b.style.top=b.y+"px";
+    game.appendChild(b);
+    balls.push(b);
+  }
+}
+
+function update(){
+  const rect=game.getBoundingClientRect();
+  const goalRect=goal.getBoundingClientRect();
+
+  balls.forEach(b=>{
+    b.vx+=gx*0.04;
+    b.vy+=gy*0.04;
+
+    b.vx*=0.98;
+    b.vy*=0.98;
+
+    b.x+=b.vx;
+    b.y+=b.vy;
+
+    if(b.x<0){b.x=0;b.vx*=-0.7}
+    if(b.y<0){b.y=0;b.vy*=-0.7}
+    if(b.x>rect.width-46){b.x=rect.width-46;b.vx*=-0.7}
+    if(b.y>rect.height-46){b.y=rect.height-46;b.vy*=-0.7}
+
+    b.style.left=b.x+"px";
+    b.style.top=b.y+"px";
+
+    const bx=rect.left+b.x+23;
+    const by=rect.top+b.y+23;
+
+    if(
+      bx>goalRect.left &&
+      bx<goalRect.right &&
+      by>goalRect.top &&
+      by<goalRect.bottom
+    ){
+      b.remove();
+      balls=balls.filter(x=>x!==b);
+      score++;
+      scoreEl.textContent="ゴールした数："+score;
+      if(score===10){
+        setTimeout(()=>alert("クリア！🎉"),100);
+      }
+    }
+  });
+
+  requestAnimationFrame(update);
+}
+
+function startGyro(){
+  if(typeof DeviceOrientationEvent !== "undefined" &&
+     typeof DeviceOrientationEvent.requestPermission === "function"){
+    DeviceOrientationEvent.requestPermission().then(res=>{
+      if(res==="granted"){
+        window.addEventListener("deviceorientation",gyro);
+      }
+    });
+  }else{
+    window.addEventListener("deviceorientation",gyro);
+  }
+}
+
+function gyro(e){
+  gx=e.gamma || 0;
+  gy=e.beta || 0;
+}
+
+createBalls();
+update();
+</script>
+
+</body>
+</html>
